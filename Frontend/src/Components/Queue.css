@@ -1,0 +1,36 @@
+.queue-container {
+  max-width: 600px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+
+.current-patient, .user-position {
+  margin: 20px 0;
+  padding: 15px;
+  border: 1px solid #4caf50;
+  border-radius: 8px;
+  background-color: #e8f5e9;
+}
+
+.queue-list {
+  margin-top: 30px;
+  text-align: left;
+}
+
+.queue-list ol {
+  padding-left: 20px;
+}
+
+.queue-list li {
+  padding: 8px 12px;
+  margin-bottom: 5px;
+  border-radius: 5px;
+  background-color: #f1f1f1;
+}
+
+.queue-list li.current {
+  background-color: #4caf50;
+  color: white;
+  font-weight: bold;
+}

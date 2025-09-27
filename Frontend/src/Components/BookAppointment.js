@@ -1,0 +1,95 @@
+import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import "./BookAppointment.css";
+
+const BookAppointment = () => {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const preselectedDoctor = params.get("doctor") || "";
+
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    doctor: preselectedDoctor,
+    date: "",
+    time: "",
+    notes: ""
+  });
+
+  useEffect(() => {
+    setFormData((prev) => ({ ...prev, doctor: preselectedDoctor }));
+  }, [preselectedDoctor]);
+
+  const availableTimes = [
+    { time: "09:00 AM", available: true },
+    { time: "10:00 AM", available: false },
+    { time: "11:00 AM", available: true },
+    { time: "12:00 PM", available: true },
+    { time: "02:00 PM", available: true },
+    { time: "03:00 PM", available: false },
+  ];
+
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+
+  const handleTimeSelect = (time, available) => {
+    if (!available) return;
+    setFormData({ ...formData, time });
+  };
+
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+  if (!formData.time) {
+    alert("Please select an available time slot");
+    return;
+  }
+
+  try {
+    const res = await fetch("http://localhost:5000/api/appointments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formData)
+    });
+
+    if (res.ok) {
+      alert("Appointment booked successfully!");
+      setFormData({ name: "", email: "", doctor: preselectedDoctor, date: "", time: "", notes: "" });
+    } else {
+      alert("Failed to book appointment.");
+    }
+  } catch (err) {
+    console.log(err);
+    alert("Error connecting to server");
+  }
+};
+
+
+  return (
+    <div className="book-appointment-container">
+      <h1>Book My Appointment</h1>
+      <form onSubmit={handleSubmit} className="appointment-form">
+        <input type="text" name="name" placeholder="Full Name" value={formData.name} onChange={handleChange} required />
+        <input type="email" name="email" placeholder="Email Address" value={formData.email}  />
+        <input type="text" name="doctor" value={formData.doctor}onChange={handleChange} required/>
+        <input type="date" name="date" value={formData.date} onChange={handleChange} required />
+        
+        <div className="time-slots">
+          {availableTimes.map((slot) => (
+            <button
+              type="button"
+              key={slot.time}
+              className={`time-slot ${slot.available ? "available" : "unavailable"} ${formData.time === slot.time ? "selected" : ""}`}
+              onClick={() => handleTimeSelect(slot.time, slot.available)}
+            >
+              {slot.time}
+            </button>
+          ))}
+        </div>
+
+        <textarea name="notes" placeholder="Additional Notes" value={formData.notes} onChange={handleChange}></textarea>
+        <button type="submit">Confirm Appointment</button>
+      </form>
+    </div>
+  );
+};
+
+export default BookAppointment;
