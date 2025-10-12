@@ -63,3 +63,9 @@
 .doctor-card button:hover {
   background: #1b4f91;
 }
+.no-doctors {
+  color: #888;
+  font-size: 1rem;
+  margin-top: 20px;
+  font-style: italic;
+}

@@ -1,18 +1,30 @@
 import React, { useState } from "react";
 import "./EmergencyPopup.css";
+import HospitalListPopup from "./HospitalListPopup"; // ✅ Correct path
 
 const EmergencyPopup = ({ onClose }) => {
   const [isEmergency, setIsEmergency] = useState(null);
   const [location, setLocation] = useState("");
   const [bloodGroup, setBloodGroup] = useState("");
+  const [hospitalResults, setHospitalResults] = useState([]); // ✅ hospital list
+  const [showHospitalList, setShowHospitalList] = useState(false); // ✅ toggle
 
   const handleYes = () => {
     setIsEmergency(true);
     // Auto-fetch location if possible
     if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition((position) => {
-        setLocation(`${position.coords.latitude}, ${position.coords.longitude}`);
-      });
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setLocation(`${position.coords.latitude}, ${position.coords.longitude}`);
+        },
+        () => {
+          // fallback dummy location (Chennai)
+          setLocation("13.0827, 80.2707");
+        }
+      );
+    } else {
+      // fallback if geolocation not supported
+      setLocation("13.0827, 80.2707");
     }
   };
 
@@ -21,39 +33,48 @@ const EmergencyPopup = ({ onClose }) => {
     onClose(); // Close popup if not emergency
   };
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  const [lat, lon] = location.split(",").map((x) => parseFloat(x.trim()));
-
-  try {
-    const response = await fetch("http://localhost:5000/api/hospitals/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ latitude: lat, longitude: lon, bloodGroup }),
-    });
-
-    const data = await response.json();
-    console.log("Nearby Hospitals:", data);
-
-    if (data.length === 0) {
-      alert("❌ No hospitals found matching your criteria.");
-    } else {
-      let hospitalList = data.map(
-        (h) =>
-          `🏥 ${h.name} - ${h.address}\n📏 Distance: ${h.distance} km\n🚑 Ambulance: ${
-            h.ambulanceAvailable ? `Yes (${h.ambulanceNumber})` : "No"
-          }`
-      );
-      alert(hospitalList.join("\n\n"));
+    if (!location.includes(",")) {
+      alert("⚠️ Location not available yet. Please wait or enter manually.");
+      return;
     }
 
-    onClose();
-  } catch (error) {
-    console.error("Error searching hospitals:", error);
-    alert("⚠️ Server error. Please try again.");
-  }
-};
+    const [lat, lon] = location.split(",").map((x) => parseFloat(x.trim()));
+
+    if (isNaN(lat) || isNaN(lon)) {
+      alert("⚠️ Invalid location values.");
+      return;
+    }
+
+    try {
+      const response = await fetch("http://localhost:5000/api/hospitals/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ latitude: lat, longitude: lon, bloodGroup }),
+      });
+
+      const data = await response.json();
+      console.log("Nearby Hospitals:", data);
+
+      if (!Array.isArray(data)) {
+        alert("⚠️ Something went wrong: " + (data.msg || data.error));
+        return;
+      }
+
+      if (data.length === 0) {
+        alert("❌ No hospitals found matching your criteria.");
+      } else {
+        // ✅ Save hospitals to state and open the list popup
+        setHospitalResults(data);
+        setShowHospitalList(true);
+      }
+    } catch (err) {
+      console.error("Error fetching hospitals:", err);
+      alert("⚠️ Error fetching hospitals. Please try again.");
+    }
+  };
 
   return (
     <div className="popup-overlay">
@@ -68,7 +89,7 @@ const handleSubmit = async (e) => {
           </>
         )}
 
-        {isEmergency === true && (
+        {isEmergency === true && !showHospitalList && (
           <form className="popup-form" onSubmit={handleSubmit}>
             <h2>Emergency Details</h2>
             <label>Location:</label>
@@ -100,6 +121,16 @@ const handleSubmit = async (e) => {
             <button type="submit" className="submit-btn">Submit</button>
           </form>
         )}
+
+        {/* ✅ Hospital List Popup */}
+      {/* ✅ Hospital List Popup */}
+{showHospitalList && (
+  <HospitalListPopup
+    hospitals={hospitalResults}
+    onClose={() => setShowHospitalList(false)}
+  />
+)}
+
       </div>
     </div>
   );

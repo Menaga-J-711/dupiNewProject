@@ -6,6 +6,9 @@ import FindDoctors from "./Components/FindDoctors";
 import BookAppointment from "./Components/BookAppointment";
 import Queue from "./Components/Queue"; 
 import EmergencyPopup from "./Components/EmergencyPopup"; // ✅ Import popup
+import FindHospital from "./Components/FindHospital";
+
+import HospitalListPopup from "./Components/HospitalListPopup";
 
 function App() {
   const [showPopup, setShowPopup] = useState(true); // Popup shows on entry
@@ -20,6 +23,8 @@ function App() {
         <Route path="/doctors" element={<FindDoctors />} />
         <Route path="/bookMyAppointment" element={<BookAppointment />} />
         <Route path="/queue" element={<Queue />} />
+         <Route path="/hospitals" element={<HospitalListPopup />} /> 
+         <Route path="/findhospital" element={<FindHospital />} />
       </Routes>
     </Router>
   );

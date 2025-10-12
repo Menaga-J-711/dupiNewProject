@@ -16,6 +16,7 @@ const BookAppointment = () => {
     notes: ""
   });
 
+  // ✅ Auto-fill doctor name if navigated from FindDoctors page
   useEffect(() => {
     setFormData((prev) => ({ ...prev, doctor: preselectedDoctor }));
   }, [preselectedDoctor]);
@@ -29,7 +30,8 @@ const BookAppointment = () => {
     { time: "03:00 PM", available: false },
   ];
 
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleChange = (e) =>
+    setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const handleTimeSelect = (time, available) => {
     if (!available) return;
@@ -37,47 +39,89 @@ const BookAppointment = () => {
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  if (!formData.time) {
-    alert("Please select an available time slot");
-    return;
-  }
-
-  try {
-    const res = await fetch("http://localhost:5000/api/appointments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formData)
-    });
-
-    if (res.ok) {
-      alert("Appointment booked successfully!");
-      setFormData({ name: "", email: "", doctor: preselectedDoctor, date: "", time: "", notes: "" });
-    } else {
-      alert("Failed to book appointment.");
+    e.preventDefault();
+    if (!formData.time) {
+      alert("Please select an available time slot");
+      return;
     }
-  } catch (err) {
-    console.log(err);
-    alert("Error connecting to server");
-  }
-};
 
+    try {
+      const res = await fetch("http://localhost:5000/api/appointments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      if (res.ok) {
+        alert("Appointment booked successfully!");
+        setFormData({
+          name: "",
+          email: "",
+          doctor: preselectedDoctor,
+          date: "",
+          time: "",
+          notes: "",
+        });
+      } else {
+        alert("Failed to book appointment.");
+      }
+    } catch (err) {
+      console.log(err);
+      alert("Error connecting to server");
+    }
+  };
 
   return (
     <div className="book-appointment-container">
       <h1>Book My Appointment</h1>
       <form onSubmit={handleSubmit} className="appointment-form">
-        <input type="text" name="name" placeholder="Full Name" value={formData.name} onChange={handleChange} required />
-        <input type="email" name="email" placeholder="Email Address" value={formData.email}  />
-        <input type="text" name="doctor" value={formData.doctor}onChange={handleChange} required/>
-        <input type="date" name="date" value={formData.date} onChange={handleChange} required />
-        
+        {/* Name Field */}
+        <input
+          type="text"
+          name="name"
+          placeholder="Full Name"
+          value={formData.name}
+          onChange={handleChange}
+          required
+        />
+
+        {/* ✅ FIXED: Added onChange={handleChange} here so email becomes editable */}
+        <input
+          type="email"
+          name="email"
+          placeholder="Email Address"
+          value={formData.email}
+          onChange={handleChange}   // 🟢 FIXED LINE
+          required
+        />
+
+        {/* Doctor Name (auto-filled if navigated from FindDoctors) */}
+        <input
+          type="text"
+          name="doctor"
+          value={formData.doctor}
+          onChange={handleChange}
+          required
+        />
+
+        {/* Appointment Date */}
+        <input
+          type="date"
+          name="date"
+          value={formData.date}
+          onChange={handleChange}
+          required
+        />
+
+        {/* Time Slots */}
         <div className="time-slots">
           {availableTimes.map((slot) => (
             <button
               type="button"
               key={slot.time}
-              className={`time-slot ${slot.available ? "available" : "unavailable"} ${formData.time === slot.time ? "selected" : ""}`}
+              className={`time-slot ${
+                slot.available ? "available" : "unavailable"
+              } ${formData.time === slot.time ? "selected" : ""}`}
               onClick={() => handleTimeSelect(slot.time, slot.available)}
             >
               {slot.time}
@@ -85,7 +129,14 @@ const BookAppointment = () => {
           ))}
         </div>
 
-        <textarea name="notes" placeholder="Additional Notes" value={formData.notes} onChange={handleChange}></textarea>
+        {/* Additional Notes */}
+        <textarea
+          name="notes"
+          placeholder="Additional Notes"
+          value={formData.notes}
+          onChange={handleChange}
+        ></textarea>
+
         <button type="submit">Confirm Appointment</button>
       </form>
     </div>

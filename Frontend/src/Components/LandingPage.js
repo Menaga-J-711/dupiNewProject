@@ -6,17 +6,44 @@ const LandingPage = () => {
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [passkey, setPasskey] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [hospitals, setHospitals] = useState([]);
 
-  const handleJoinQueue = () => {
-    setShowModal(true);
-  };
+  const handleJoinQueue = () => setShowModal(true);
 
   const handleSubmitPasskey = () => {
-    if (passkey === "1234") { // dummy passkey
+    if (passkey === "1234") {
       setShowModal(false);
       navigate("/queue", { state: { passkey } });
     } else {
       alert("Invalid passkey!");
+    }
+  };
+
+  // 🏥 Simple hospital search (based on seed city names)
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return alert("Enter your city name");
+    let body;
+
+    if (searchQuery.toLowerCase().includes("kovil"))
+      body = { latitude: 9.17, longitude: 77.86, bloodGroup: "A+" };
+    else if (searchQuery.toLowerCase().includes("rajap"))
+      body = { latitude: 9.45, longitude: 77.55, bloodGroup: "A+" };
+    else if (searchQuery.toLowerCase().includes("sivak"))
+      body = { latitude: 9.45, longitude: 77.79, bloodGroup: "A+" };
+    else return alert("No hospitals found for this location!");
+
+    try {
+      const res = await fetch("http://localhost:5000/api/hospitals/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      setHospitals(data);
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -27,19 +54,19 @@ const LandingPage = () => {
         <div className="logo">MediCare</div>
         <ul className="nav-links">
           <li><Link to="/">Home</Link></li>
+          <li><Link to="/findhospital">Find Hospitals</Link></li>
+
           <li><Link to="/doctors">Find Doctors</Link></li>
           <li><Link to="/bookMyAppointment">Book My Appointment</Link></li>
           <li>
-            <button onClick={handleJoinQueue} className="queue-btn">
-              Join Queue
-            </button>
+            <button onClick={handleJoinQueue} className="queue-btn">Join Queue</button>
           </li>
           <li><Link to="/about">About</Link></li>
           <li><Link to="/login">Login</Link></li>
         </ul>
       </nav>
 
-      {/* Popup Modal */}
+      {/* Queue Modal */}
       {showModal && (
         <div className="modal-overlay">
           <div className="modal">
@@ -73,6 +100,35 @@ const LandingPage = () => {
         </div>
         <div className="hero-image">
           <img src="/images/doctors-group.png" alt="Doctor-Team" />
+        </div>
+      </section>
+
+      {/* 🏥 Find Hospital Section */}
+      <section className="find-hospital">
+        <h2>Find Hospitals in Your City</h2>
+        <form className="search-bar" onSubmit={handleSearch}>
+          <input
+            type="text"
+            placeholder="Type your city (e.g., Kovilpatti)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <button type="submit">Search</button>
+        </form>
+
+        <div className="hospital-list">
+          {hospitals.map((hosp) => (
+            <div
+              key={hosp.id}
+              className="hospital-card"
+              onClick={() => navigate(`/doctors?hospital=${encodeURIComponent(hosp.name)}`)}
+            >
+              <h3>{hosp.name}</h3>
+              <p>📍 {hosp.city}</p>
+              <p>🚑 Ambulance: {hosp.ambulanceAvailable ? "Yes" : "No"}</p>
+              <p>👨‍⚕️ Doctors: {hosp.doctorsAvailable}</p>
+            </div>
+          ))}
         </div>
       </section>
 

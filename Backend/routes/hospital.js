@@ -1,45 +1,65 @@
-// backend/routes/hospital.js
+// backend/routes/hospitals.js
 const express = require("express");
 const router = express.Router();
 const Hospital = require("../models/Hospital");
 
-// Haversine formula to calculate distance between coordinates
+// Haversine formula to calculate distance (km)
 function getDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371; // km
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const R = 6371;
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) *
-      Math.cos(lat2 * Math.PI / 180) *
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
-  return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
 }
 
-// Search hospitals
+// POST /api/hospitals/search
 router.post("/search", async (req, res) => {
   try {
     const { latitude, longitude, bloodGroup } = req.body;
 
-    if (!latitude || !longitude || !bloodGroup) {
+    if (latitude === undefined || longitude === undefined || !bloodGroup) {
       return res.status(400).json({ msg: "Missing required fields" });
     }
 
-    let hospitals = await Hospital.find({
-      bloodGroupsAvailable: bloodGroup,
-    });
+    // find hospitals that list the required blood group and have doctors
+    const hospitals = await Hospital.find({
+      bloodGroups: bloodGroup,
+      doctorsAvailable: { $gt: 0 },
+    }).lean();
 
-    hospitals = hospitals.map((h) => ({
-      ...h._doc,
-      distance: getDistance(latitude, longitude, h.latitude, h.longitude).toFixed(2),
+    console.log(`[hospitals/search] matched ${hospitals.length} docs for bloodGroup=${bloodGroup}`);
+
+    // build response objects including bloodGroups
+    const nearby = hospitals.map((h) => ({
+      id: h._id,
+      name: h.name,
+      address: h.address,
+      city: h.city,
+      latitude: h.latitude,
+      longitude: h.longitude,
+      ambulanceAvailable: !!h.ambulanceAvailable,
+      ambulanceNumber: h.ambulanceNumber || null,
+      doctorsAvailable: h.doctorsAvailable || 0,
+      bloodGroups: Array.isArray(h.bloodGroups) ? h.bloodGroups : [],
+      distance: parseFloat(getDistance(latitude, longitude, h.latitude, h.longitude).toFixed(2)),
     }));
 
-    hospitals.sort((a, b) => a.distance - b.distance);
+    // sort by distance
+    nearby.sort((a, b) => a.distance - b.distance);
 
-    res.json(hospitals);
+    // debug log the outgoing object
+    console.log("[hospitals/search] sending", nearby.map(h => ({ name: h.name, bloodGroups: h.bloodGroups })));
+
+    return res.json(nearby);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("Error searching hospitals:", err);
+    return res.status(500).json({ error: "Server error while searching hospitals" });
   }
 });
 

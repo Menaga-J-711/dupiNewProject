@@ -1,0 +1,138 @@
+/* Overlay background */
+.popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+/* Popup container */
+.popup-container.hospital-list {
+  background: #fff;
+  border-radius: 16px;
+  width: 600px;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 20px 25px;
+  box-shadow: 0px 8px 25px rgba(0, 0, 0, 0.2);
+  animation: popupFade 0.3s ease-in-out;
+}
+
+/* Header */
+.popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.popup-header h2 {
+  font-size: 20px;
+  font-weight: bold;
+  color: #222;
+}
+
+.close-btn {
+  background: #ff4d4d;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.close-btn:hover {
+  background: #e60000;
+}
+
+/* Hospital Cards */
+.hospital-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hospital-card {
+  background: #f9f9f9;
+  border-radius: 12px;
+  padding: 15px 18px;
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hospital-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.15);
+}
+
+.hospital-card h3 {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.hospital-card p {
+  margin: 4px 0;
+  font-size: 14px;
+  color: #444;
+}
+
+/* Buttons */
+.hospital-card button {
+  padding: 8px 14px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+/* Button group for side-by-side look */
+.hospital-card .button-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Navigate Button */
+.hospital-card .navigate-btn {
+  background: #007bff;
+  color: white;
+}
+
+.hospital-card .navigate-btn:hover {
+  background: #0056b3;
+}
+
+/* Ambulance Button */
+.hospital-card .ambulance-btn {
+  background: #28a745;
+  color: white;
+}
+
+.hospital-card .ambulance-btn:hover {
+  background: #1e7e34;
+}
+
+/* Popup animation */
+@keyframes popupFade {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

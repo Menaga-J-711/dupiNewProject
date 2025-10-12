@@ -1,19 +1,20 @@
 import React, { useState, useEffect } from "react";
+import io from "socket.io-client";
 import axios from "axios";
 import "./Queue.css";
 
+const socket = io("http://localhost:5000");
+
 const Queue = () => {
   const [queue, setQueue] = useState([]);
-  const [currentUser, setCurrentUser] = useState("Momuti"); // Replace with logged-in user
-  const [doctor, setDoctor] = useState("Dr. A. Kumar"); // Replace with selected doctor
+  const [currentUser, setCurrentUser] = useState("Momuti"); // logged-in user
+  const [doctor, setDoctor] = useState("Dr. A. Kumar"); // example doctor
 
-  // Fetch queue from backend
+  // Fetch current queue from backend initially
   const fetchQueue = async () => {
     try {
       const res = await axios.get(`http://localhost:5000/api/queue/${doctor}`);
-      if (res.data.success) {
-        setQueue(res.data.queue);
-      }
+      if (res.data.success) setQueue(res.data.queue);
     } catch (err) {
       console.error("Error fetching queue:", err);
     }
@@ -21,10 +22,17 @@ const Queue = () => {
 
   useEffect(() => {
     fetchQueue();
-    // Poll every 5 seconds for updates
-    const interval = setInterval(fetchQueue, 5000);
-    return () => clearInterval(interval);
-  }, []);
+
+    // Listen for real-time updates from socket.io
+    socket.on("queueUpdated", (data) => {
+      console.log("📡 Queue update received:", data);
+      fetchQueue(); // refresh list when someone joins/leaves
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [doctor]);
 
   const currentPatient = queue.length > 0 ? queue[0].name : "No patient yet";
   const userPosition = queue.findIndex(p => p.name === currentUser) + 1;
